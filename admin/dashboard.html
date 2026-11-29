@@ -13,16 +13,22 @@
       <div
         class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4"
       >
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-3 min-w-0">
           <span
-            class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"
+            class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"
           ></span>
-          <h1
-            id="adminBrandTitle"
-            class="text-lg sm:text-xl font-bold text-white truncate"
-          >
-            Admin Console
-          </h1>
+          <div class="min-w-0">
+            <h1
+              id="adminBrandTitle"
+              class="text-base sm:text-xl font-bold text-white truncate"
+            >
+              Admin Console
+            </h1>
+            <p
+              id="loggedInAdminLabel"
+              class="text-[11px] text-amber-400 truncate"
+            ></p>
+          </div>
         </div>
 
         <div class="flex items-center gap-2 sm:gap-3">
@@ -67,6 +73,12 @@
             class="px-2 py-0.5 text-xs rounded-full bg-amber-500/20 text-amber-300"
             >0</span
           >
+        </button>
+        <button
+          data-tab="admins"
+          class="admin-tab px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-stone-400 hover:text-stone-200 whitespace-nowrap cursor-pointer"
+        >
+          Admins & Security
         </button>
         <button
           data-tab="settings"
@@ -352,7 +364,177 @@
         <div id="adminOrdersContainer" class="space-y-4"></div>
       </section>
 
-      <!-- TAB 4: WHATSAPP & SETTINGS -->
+      <!-- TAB 4: ADMINS & SECURITY -->
+      <section id="tab-admins" class="tab-panel hidden space-y-6 max-w-4xl">
+        <p
+          id="adminSecurityFeedback"
+          class="hidden text-xs p-3.5 rounded-xl"
+        ></p>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- ADD NEW ADMIN (Authenticated by current admin password) -->
+          <form
+            id="addAdminForm"
+            class="bg-stone-900 border border-stone-800 rounded-2xl p-6 space-y-4"
+          >
+            <div>
+              <h2 class="text-lg font-bold text-white">Add New Admin</h2>
+              <p class="text-xs text-stone-400 mt-0.5">
+                Authenticate with your current admin password to authorize a new
+                admin.
+              </p>
+            </div>
+
+            <div>
+              <label class="block text-xs text-amber-400 mb-1"
+                >Your Current Admin Password *</label
+              >
+              <input
+                id="addAdminAuthPw"
+                type="password"
+                required
+                placeholder="Enter your current password"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-stone-950 border border-amber-500/40 text-sm text-white focus:border-amber-500 focus:outline-none"
+              />
+            </div>
+
+            <hr class="border-stone-800" />
+
+            <div>
+              <label class="block text-xs text-stone-400 mb-1"
+                >New Admin Full Name *</label
+              >
+              <input
+                id="newAdminName"
+                type="text"
+                required
+                placeholder="e.g. Ali Raza"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-stone-950 border border-stone-700 text-sm text-white focus:border-amber-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label class="block text-xs text-stone-400 mb-1"
+                >New Admin Email *</label
+              >
+              <input
+                id="newAdminEmail"
+                type="email"
+                required
+                placeholder="newadmin@gmail.com"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-stone-950 border border-stone-700 text-sm text-white focus:border-amber-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label class="block text-xs text-stone-400 mb-1"
+                >New Admin Password (min 6 chars) *</label
+              >
+              <input
+                id="newAdminPassword"
+                type="password"
+                required
+                placeholder="Create password for new admin"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-stone-950 border border-stone-700 text-sm text-white focus:border-amber-500 focus:outline-none"
+              />
+            </div>
+
+            <button
+              type="submit"
+              class="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-sm font-semibold transition cursor-pointer"
+            >
+              + Authenticate & Add Admin
+            </button>
+          </form>
+
+          <!-- CHANGE CURRENT ADMIN EMAIL (Authenticated by password + EmailJS code) -->
+          <form
+            id="changeAdminEmailForm"
+            class="bg-stone-900 border border-stone-800 rounded-2xl p-6 space-y-4"
+          >
+            <div>
+              <h2 class="text-lg font-bold text-white">
+                Change Your Admin Email
+              </h2>
+              <p class="text-xs text-stone-400 mt-0.5">
+                Verify your current password and confirm the code sent to your
+                new email.
+              </p>
+            </div>
+
+            <div>
+              <label class="block text-xs text-amber-400 mb-1"
+                >Your Current Admin Password *</label
+              >
+              <input
+                id="changeEmailAuthPw"
+                type="password"
+                required
+                placeholder="Enter your current password"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-stone-950 border border-amber-500/40 text-sm text-white focus:border-amber-500 focus:outline-none"
+              />
+            </div>
+
+            <hr class="border-stone-800" />
+
+            <div>
+              <label class="block text-xs text-stone-400 mb-1"
+                >New Admin Email Address *</label
+              >
+              <div class="flex gap-2">
+                <input
+                  id="updatedAdminEmail"
+                  type="email"
+                  required
+                  placeholder="newemail@gmail.com"
+                  class="flex-1 px-3.5 py-2.5 rounded-xl bg-stone-950 border border-stone-700 text-sm text-white focus:border-amber-500 focus:outline-none"
+                />
+                <button
+                  id="sendAdminEmailCodeBtn"
+                  type="button"
+                  class="px-3.5 py-2.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-amber-300 border border-stone-700 text-xs font-semibold whitespace-nowrap cursor-pointer"
+                >
+                  Send Code
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs text-stone-400 mb-1"
+                >6-Digit Code Sent to New Email *</label
+              >
+              <input
+                id="updatedAdminEmailCode"
+                type="text"
+                required
+                placeholder="Enter 6-digit code"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-stone-950 border border-stone-700 text-sm text-white focus:border-amber-500 focus:outline-none"
+              />
+            </div>
+
+            <button
+              type="submit"
+              class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition cursor-pointer"
+            >
+              ✓ Verify & Update Admin Email
+            </button>
+          </form>
+        </div>
+
+        <!-- REGISTERED ADMINS LIST -->
+        <div
+          class="bg-stone-900 border border-stone-800 rounded-2xl overflow-hidden"
+        >
+          <div class="px-6 py-4 border-b border-stone-800">
+            <h3 class="text-base font-bold text-white">
+              Authorized Admin Accounts
+            </h3>
+          </div>
+          <div id="adminsListContainer" class="divide-y divide-stone-800"></div>
+        </div>
+      </section>
+
+      <!-- TAB 5: WHATSAPP & SETTINGS -->
       <section id="tab-settings" class="tab-panel hidden max-w-2xl space-y-6">
         <form
           id="settingsForm"

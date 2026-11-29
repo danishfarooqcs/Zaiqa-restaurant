@@ -16,6 +16,7 @@ const STATUSES = [
 
 const els = {
   brandTitle: document.getElementById("adminBrandTitle"),
+  loggedInAdminLabel: document.getElementById("loggedInAdminLabel"),
   logoutBtn: document.getElementById("logoutBtn"),
   tabs: document.querySelectorAll(".admin-tab"),
   panels: document.querySelectorAll(".tab-panel"),
@@ -32,16 +33,39 @@ const els = {
   editingDishId: document.getElementById("editingDishId"),
   adminMenuTable: document.getElementById("adminMenuTable"),
   adminOrdersContainer: document.getElementById("adminOrdersContainer"),
+  adminSecurityFeedback: document.getElementById("adminSecurityFeedback"),
+  addAdminForm: document.getElementById("addAdminForm"),
+  changeAdminEmailForm: document.getElementById("changeAdminEmailForm"),
+  sendAdminEmailCodeBtn: document.getElementById("sendAdminEmailCodeBtn"),
+  adminsListContainer: document.getElementById("adminsListContainer"),
   settingsForm: document.getElementById("settingsForm"),
   settingsSavedMsg: document.getElementById("settingsSavedMsg"),
   resetDemoBtn: document.getElementById("resetDemoBtn"),
 };
 
+function showSecurityMsg(msg, ok = false) {
+  els.adminSecurityFeedback.textContent = msg;
+  els.adminSecurityFeedback.classList.remove(
+    "hidden",
+    "bg-rose-500/15",
+    "text-rose-300",
+    "border-rose-500/30",
+    "bg-emerald-500/15",
+    "text-emerald-300",
+    "border-emerald-500/30",
+  );
+  els.adminSecurityFeedback.classList.add(
+    "border",
+    ...(ok
+      ? ["bg-emerald-500/15", "text-emerald-300", "border-emerald-500/30"]
+      : ["bg-rose-500/15", "text-rose-300", "border-rose-500/30"]),
+  );
+}
+
 function formatPrice(amount) {
   return `Rs. ${Number(amount || 0).toLocaleString()}`;
 }
 
-// Resize & compress uploaded computer image so it saves cleanly to Firebase
 function compressUploadedImage(file, maxWidth = 700, quality = 0.78) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -95,12 +119,51 @@ function startEditingDish(dish) {
   els.dishForm.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
+function renderAdminsList() {
+  const currentAdmin = Auth.getCurrentAdmin();
+  if (!currentAdmin) {
+    window.location.href = "./login.html";
+    return;
+  }
+
+  els.loggedInAdminLabel.textContent = `Signed in as ${currentAdmin.name} (${currentAdmin.email})`;
+
+  const admins = Auth.getAllAdmins();
+  els.adminsListContainer.innerHTML = admins
+    .map((adm) => {
+      const isCurrent = adm.id === currentAdmin.id;
+      return `
+        <div class="px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <p class="font-semibold text-white text-sm">${adm.name}</p>
+              <span class="px-2 py-0.5 rounded-full text-[11px] bg-stone-800 text-amber-300">${adm.role || "Admin"}</span>
+              ${isCurrent ? '<span class="px-2 py-0.5 rounded-full text-[11px] bg-emerald-500/20 text-emerald-300">Active Session</span>' : ""}
+            </div>
+            <p class="text-xs text-stone-400 mt-0.5">${adm.email}</p>
+          </div>
+
+          ${
+            admins.length > 1
+              ? `<button data-remove-admin="${adm.id}" type="button"
+                  class="px-3 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600/35 text-rose-300 text-xs font-semibold cursor-pointer">
+                  Remove
+                </button>`
+              : '<span class="text-xs text-stone-500">Primary Account</span>'
+          }
+        </div>
+      `;
+    })
+    .join("");
+}
+
 function renderAll() {
   const settings = Store.getSettings();
   const menu = Store.getMenu();
   const orders = Store.getOrders();
 
   els.brandTitle.textContent = `${settings.restaurantName} — Admin`;
+  renderAdminsList();
 
   const activeCount = orders.filter(
     (o) => !["Delivered", "Cancelled"].includes(o.status),
@@ -344,6 +407,63 @@ els.adminMenuTable.addEventListener("click", async (e) => {
     await Store.deleteMenuItem(id);
     renderAll();
   }
+});
+
+els.addAdminForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const res = await Auth.addNewAdmin({
+    currentAdminPassword: document.getElementById("addAdminAuthPw").value,
+    name: document.getElementById("newAdminName").value,
+    email: document.getElementById("newAdminEmail").value,
+    password: document.getElementById("newAdminPassword").value,
+  });
+  showSecurityMsg(res.msg, res.ok);
+  if (res.ok) {
+    els.addAdminForm.reset();
+    renderAdminsList();
+  }
+});
+
+els.sendAdminEmailCodeBtn.addEventListener("click", async () => {
+  const pwCheck = Auth.verifyCurrentAdminPassword(
+    document.getElementById("changeEmailAuthPw").value,
+  );
+  if (!pwCheck.ok) {
+    return showSecurityMsg(pwCheck.msg, false);
+  }
+  const newEmail = document.getElementById("updatedAdminEmail").value;
+  const res = await Auth.sendVerificationCode(newEmail, "admin-email-change");
+  showSecurityMsg(res.msg, res.ok);
+});
+
+els.changeAdminEmailForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const res = await Auth.changeCurrentAdminEmail({
+    currentAdminPassword: document.getElementById("changeEmailAuthPw").value,
+    newEmail: document.getElementById("updatedAdminEmail").value,
+    verificationCode: document.getElementById("updatedAdminEmailCode").value,
+  });
+  showSecurityMsg(res.msg, res.ok);
+  if (res.ok) {
+    els.changeAdminEmailForm.reset();
+    renderAdminsList();
+  }
+});
+
+els.adminsListContainer.addEventListener("click", async (e) => {
+  const btn = e.target.closest("[data-remove-admin]");
+  if (!btn) return;
+  const pw = window.prompt(
+    "Enter your current admin password to confirm removal:",
+  );
+  if (pw === null) return;
+  const res = await Auth.removeAdmin(btn.dataset.removeAdmin, pw);
+  showSecurityMsg(res.msg, res.ok);
+  if (res.loggedOutSelf) {
+    window.location.href = "./login.html";
+    return;
+  }
+  if (res.ok) renderAdminsList();
 });
 
 els.adminOrdersContainer.addEventListener("change", async (e) => {

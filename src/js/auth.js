@@ -1,20 +1,16 @@
 // src/js/auth.js
 import { Validators } from "./validators.js";
+import { Store } from "./store.js";
 
 const USERS_KEY = "restro_users_v1";
 const CURRENT_USER_KEY = "restro_current_user_v1";
-const ADMIN_AUTH_KEY = "restro_admin_auth_v1";
+const CURRENT_ADMIN_KEY = "restro_current_admin_v1";
 const CODE_KEY = "restro_otp_codes_v1";
 
 const EMAILJS_CONFIG = {
   publicKey: "67ZSdUD-HzRRg5F0h",
   serviceId: "service_n1481wf",
   templateId: "template_x7ppzun",
-};
-
-const DEFAULT_ADMIN = {
-  email: "danishfarooq.cs@gmail.com",
-  password: "zaiqateamemerson@786",
 };
 
 function getUsers() {
@@ -33,37 +29,165 @@ function saveCodes(codes) {
   localStorage.setItem(CODE_KEY, JSON.stringify(codes));
 }
 
+function getAdminsList() {
+  return Store.getAdmins();
+}
+
 export const Auth = {
-  getAdminAccount() {
-    const saved = JSON.parse(
-      localStorage.getItem("restro_admin_account_v1") || "null",
-    );
-    return saved || { ...DEFAULT_ADMIN };
+  // --- FIREBASE-SYNCED ADMIN AUTH & MANAGEMENT ---
+  getAllAdmins() {
+    return getAdminsList();
   },
 
-  loginAdmin(email, password) {
-    const admin = this.getAdminAccount();
+  getCurrentAdmin() {
+    const email = sessionStorage.getItem(CURRENT_ADMIN_KEY);
+    if (!email) return null;
+    return (
+      getAdminsList().find(
+        (a) => a.email.toLowerCase() === email.toLowerCase(),
+      ) || null
+    );
+  },
+
+  async loginAdmin(email, password) {
     const cleanEmail = String(email || "")
       .trim()
       .toLowerCase();
-    if (
-      cleanEmail === admin.email.toLowerCase() &&
-      password === admin.password
-    ) {
-      sessionStorage.setItem(ADMIN_AUTH_KEY, "true");
-      return { ok: true };
+    const admins = getAdminsList();
+    const matched = admins.find(
+      (a) => a.email.toLowerCase() === cleanEmail && a.password === password,
+    );
+    if (matched) {
+      sessionStorage.setItem(CURRENT_ADMIN_KEY, matched.email.toLowerCase());
+      return { ok: true, admin: matched };
     }
     return { ok: false, msg: "Invalid admin email or password." };
   },
 
   isAdminLoggedIn() {
-    return sessionStorage.getItem(ADMIN_AUTH_KEY) === "true";
+    return Boolean(sessionStorage.getItem(CURRENT_ADMIN_KEY));
   },
 
   logoutAdmin() {
-    sessionStorage.removeItem(ADMIN_AUTH_KEY);
+    sessionStorage.removeItem(CURRENT_ADMIN_KEY);
   },
 
+  verifyCurrentAdminPassword(password) {
+    const current = this.getCurrentAdmin();
+    if (!current)
+      return { ok: false, msg: "Admin session expired. Please log in again." };
+    if (current.password !== password) {
+      return { ok: false, msg: "Current admin password is incorrect." };
+    }
+    return { ok: true, admin: current };
+  },
+
+  async addNewAdmin({ currentAdminPassword, name, email, password }) {
+    const authCheck = this.verifyCurrentAdminPassword(currentAdminPassword);
+    if (!authCheck.ok) return authCheck;
+
+    const nameCheck = Validators.validateName(name);
+    if (!nameCheck.ok) return nameCheck;
+
+    const emailCheck = Validators.validateEmail(email);
+    if (!emailCheck.ok) return emailCheck;
+
+    const pwCheck = Validators.validatePassword(password);
+    if (!pwCheck.ok) return pwCheck;
+
+    const admins = getAdminsList();
+    if (admins.some((a) => a.email.toLowerCase() === emailCheck.value)) {
+      return { ok: false, msg: "An admin with this email already exists." };
+    }
+
+    const newAdmin = {
+      id: "adm_" + Date.now(),
+      name: nameCheck.value,
+      email: emailCheck.value,
+      password: pwCheck.value,
+      role: "Admin",
+    };
+
+    await Store.addAdmin(newAdmin);
+    return {
+      ok: true,
+      msg: `New admin "${newAdmin.name}" (${newAdmin.email}) synced to Firebase!`,
+      admin: newAdmin,
+    };
+  },
+
+  async changeCurrentAdminEmail({
+    currentAdminPassword,
+    newEmail,
+    verificationCode,
+  }) {
+    const authCheck = this.verifyCurrentAdminPassword(currentAdminPassword);
+    if (!authCheck.ok) return authCheck;
+
+    const emailCheck = Validators.validateEmail(newEmail);
+    if (!emailCheck.ok) return emailCheck;
+
+    const admins = getAdminsList();
+    if (
+      admins.some(
+        (a) =>
+          a.email.toLowerCase() === emailCheck.value &&
+          a.id !== authCheck.admin.id,
+      )
+    ) {
+      return {
+        ok: false,
+        msg: "That email is already assigned to another admin.",
+      };
+    }
+
+    const codeCheck = this.verifyCode(
+      emailCheck.value,
+      verificationCode,
+      "admin-email-change",
+    );
+    if (!codeCheck.ok) return codeCheck;
+
+    await Store.updateAdmin(authCheck.admin.id, { email: emailCheck.value });
+    sessionStorage.setItem(CURRENT_ADMIN_KEY, emailCheck.value);
+    this.clearCode(emailCheck.value, "admin-email-change");
+
+    return {
+      ok: true,
+      msg: `Admin email updated to ${emailCheck.value} across devices!`,
+    };
+  },
+
+  async removeAdmin(targetAdminId, currentAdminPassword) {
+    const authCheck = this.verifyCurrentAdminPassword(currentAdminPassword);
+    if (!authCheck.ok) return authCheck;
+
+    const admins = getAdminsList();
+    if (admins.length <= 1) {
+      return {
+        ok: false,
+        msg: "Cannot remove the only remaining admin account.",
+      };
+    }
+
+    const target = admins.find((a) => a.id === targetAdminId);
+    if (!target) return { ok: false, msg: "Admin account not found." };
+
+    await Store.deleteAdmin(targetAdminId);
+
+    if (target.id === authCheck.admin.id) {
+      this.logoutAdmin();
+      return {
+        ok: true,
+        loggedOutSelf: true,
+        msg: "Your admin account was removed.",
+      };
+    }
+
+    return { ok: true, msg: `Removed admin ${target.email}.` };
+  },
+
+  // --- REAL EMAILJS VERIFICATION CODES ---
   async sendVerificationCode(targetEmail, purpose = "reset") {
     const check = Validators.validateEmail(targetEmail);
     if (!check.ok) return { ok: false, msg: check.msg };
@@ -78,18 +202,30 @@ export const Auth = {
       };
     }
 
-    // For admin reset, verify email matches admin email before sending
     if (purpose === "admin-reset") {
-      const admin = this.getAdminAccount();
-      if (check.value !== admin.email.toLowerCase()) {
+      const exists = getAdminsList().some(
+        (a) => a.email.toLowerCase() === check.value,
+      );
+      if (!exists) {
         return {
           ok: false,
-          msg: "Email does not match the registered Admin account.",
+          msg: "Email does not match any registered Admin account.",
         };
       }
     }
 
-    // For user reset, verify user exists before sending
+    if (purpose === "admin-email-change") {
+      const exists = getAdminsList().some(
+        (a) => a.email.toLowerCase() === check.value,
+      );
+      if (exists) {
+        return {
+          ok: false,
+          msg: "This email is already used by an admin account.",
+        };
+      }
+    }
+
     if (purpose === "user-reset") {
       const exists = getUsers().some((u) => u.email === check.value);
       if (!exists) {
@@ -133,7 +269,7 @@ export const Auth = {
     } catch (err) {
       return {
         ok: false,
-        msg: `Could not send email (${err.message}). Verify your EmailJS Service ID, Template ID, and Public Key.`,
+        msg: `Could not send email (${err.message}). Verify your EmailJS credentials.`,
       };
     }
   },
@@ -165,29 +301,31 @@ export const Auth = {
     saveCodes(codes);
   },
 
-  resetAdminPassword(email, code, newPassword) {
-    const admin = this.getAdminAccount();
+  async resetAdminPassword(email, code, newPassword) {
     const cleanEmail = String(email || "")
       .trim()
       .toLowerCase();
-    if (cleanEmail !== admin.email.toLowerCase()) {
-      return { ok: false, msg: "Email does not match Admin account." };
+    const admins = getAdminsList();
+    const target = admins.find((a) => a.email.toLowerCase() === cleanEmail);
+    if (!target) {
+      return { ok: false, msg: "Email does not match any Admin account." };
     }
+
     const pwCheck = Validators.validatePassword(newPassword);
     if (!pwCheck.ok) return pwCheck;
 
     const codeCheck = this.verifyCode(cleanEmail, code, "admin-reset");
     if (!codeCheck.ok) return codeCheck;
 
-    localStorage.setItem(
-      "restro_admin_account_v1",
-      JSON.stringify({ email: admin.email, password: pwCheck.value }),
-    );
+    await Store.updateAdmin(target.id, { password: pwCheck.value });
     this.clearCode(cleanEmail, "admin-reset");
-    return { ok: true, msg: "Admin password updated! Please log in." };
+    return {
+      ok: true,
+      msg: "Admin password updated in Firebase! Please log in.",
+    };
   },
 
-  // --- USER AUTH ---
+  // --- CUSTOMER USER AUTH ---
   signupUser({ name, email, phone, address, password }) {
     const nameCheck = Validators.validateName(name);
     if (!nameCheck.ok) return nameCheck;
