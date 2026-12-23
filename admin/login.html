@@ -152,8 +152,16 @@
       document.getElementById("loginTitle").textContent =
         `${settings.restaurantName} Admin`;
 
-      if (Auth.isAdminLoggedIn()) {
-        window.location.href = "./dashboard.html";
+      function redirectOnce(target) {
+        const now = Date.now();
+        const last = Number(sessionStorage.getItem("qasr_auth_hop_at") || 0);
+        if (now - last < 1200) return;
+        sessionStorage.setItem("qasr_auth_hop_at", String(now));
+        window.location.replace(target);
+      }
+
+      if (Auth.isAdminLoggedIn() && Auth.getCurrentAdmin()) {
+        redirectOnce("./dashboard.html");
       }
 
       const panelBtns = document.querySelectorAll(".panel-btn");
@@ -203,7 +211,8 @@
         );
         if (!res.ok) return showMsg(res.msg, false);
         showMsg("Authenticated! Opening dashboard...", true);
-        setTimeout(() => (window.location.href = "./dashboard.html"), 600);
+        sessionStorage.removeItem("qasr_auth_hop_at");
+        setTimeout(() => window.location.replace("./dashboard.html"), 350);
       });
 
       document

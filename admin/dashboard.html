@@ -635,33 +635,7 @@
 
     <script type="module">
       import { initThemeSync } from "../src/js/theme.js";
-      import {
-        getAdminSession,
-        clearAdminSession,
-      } from "../src/js/admin-auth.js";
-
       initThemeSync("themeToggleBtn");
-
-      const session = getAdminSession();
-      if (!session && !window.location.pathname.endsWith("/login.html")) {
-        window.location.replace("./login.html");
-      } else if (session) {
-        const label = document.getElementById("loggedInAdminLabel");
-        if (label && !label.textContent) {
-          label.textContent = session.email;
-        }
-
-        document.getElementById("logoutBtn")?.addEventListener("click", () => {
-          clearAdminSession();
-          window.location.replace("./login.html");
-        });
-
-        window.addEventListener("storage", (event) => {
-          if (event.key === "qasr_admin_session_v1" && !event.newValue) {
-            window.location.replace("./login.html");
-          }
-        });
-      }
     </script>
     <script type="module" src="../src/js/admin.js"></script>
   </body>

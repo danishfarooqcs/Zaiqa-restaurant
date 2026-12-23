@@ -5,6 +5,7 @@ import { Store } from "./store.js";
 const USERS_KEY = "restro_users_v1";
 const CURRENT_USER_KEY = "restro_current_user_v1";
 const CURRENT_ADMIN_KEY = "restro_current_admin_v1";
+const ADMIN_SESSION_MIRROR_KEY = "qasr_admin_session_v1";
 const CODE_KEY = "restro_otp_codes_v1";
 
 const EMAILJS_CONFIG = {
@@ -30,7 +31,35 @@ function saveCodes(codes) {
 }
 
 function getAdminsList() {
-  return Store.getAdmins();
+  return Store.getAdmins() || [];
+}
+
+function writeAdminSession(admin) {
+  const cleanEmail = String(admin.email || "")
+    .trim()
+    .toLowerCase();
+  sessionStorage.setItem(CURRENT_ADMIN_KEY, cleanEmail);
+  try {
+    localStorage.setItem(
+      ADMIN_SESSION_MIRROR_KEY,
+      JSON.stringify({
+        email: cleanEmail,
+        role: "admin",
+        loggedInAt: Date.now(),
+      }),
+    );
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function clearAdminSessionStorage() {
+  sessionStorage.removeItem(CURRENT_ADMIN_KEY);
+  try {
+    localStorage.removeItem(ADMIN_SESSION_MIRROR_KEY);
+  } catch {
+    // ignore storage errors
+  }
 }
 
 export const Auth = {
@@ -40,13 +69,22 @@ export const Auth = {
   },
 
   getCurrentAdmin() {
-    const email = sessionStorage.getItem(CURRENT_ADMIN_KEY);
+    const email = String(sessionStorage.getItem(CURRENT_ADMIN_KEY) || "")
+      .trim()
+      .toLowerCase();
     if (!email) return null;
-    return (
-      getAdminsList().find(
-        (a) => a.email.toLowerCase() === email.toLowerCase(),
-      ) || null
+
+    const admins = getAdminsList();
+    const matched = admins.find(
+      (a) => String(a.email || "").toLowerCase() === email,
     );
+    if (matched) return matched;
+
+    // Agar admins list loaded hai aur email us mein nahi hai to stale session saaf karo
+    if (admins.length > 0) {
+      clearAdminSessionStorage();
+    }
+    return null;
   },
 
   async loginAdmin(email, password) {
@@ -58,18 +96,27 @@ export const Auth = {
       (a) => a.email.toLowerCase() === cleanEmail && a.password === password,
     );
     if (matched) {
-      sessionStorage.setItem(CURRENT_ADMIN_KEY, matched.email.toLowerCase());
+      writeAdminSession(matched);
       return { ok: true, admin: matched };
     }
     return { ok: false, msg: "Invalid admin email or password." };
   },
 
   isAdminLoggedIn() {
-    return Boolean(sessionStorage.getItem(CURRENT_ADMIN_KEY));
+    const email = String(sessionStorage.getItem(CURRENT_ADMIN_KEY) || "")
+      .trim()
+      .toLowerCase();
+    if (!email) return false;
+
+    const admins = getAdminsList();
+    // Agar admins list abhi empty hai (initial sync), to session key ko temporary allow rakho
+    if (admins.length === 0) return true;
+
+    return admins.some((a) => String(a.email || "").toLowerCase() === email);
   },
 
   logoutAdmin() {
-    sessionStorage.removeItem(CURRENT_ADMIN_KEY);
+    clearAdminSessionStorage();
   },
 
   verifyCurrentAdminPassword(password) {
@@ -149,7 +196,7 @@ export const Auth = {
     if (!codeCheck.ok) return codeCheck;
 
     await Store.updateAdmin(authCheck.admin.id, { email: emailCheck.value });
-    sessionStorage.setItem(CURRENT_ADMIN_KEY, emailCheck.value);
+    writeAdminSession({ email: emailCheck.value });
     this.clearCode(emailCheck.value, "admin-email-change");
 
     return {

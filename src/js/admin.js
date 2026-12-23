@@ -2,8 +2,16 @@
 import { Store, getEffectivePrice } from "./store.js";
 import { Auth } from "./auth.js";
 
+function redirectToLoginOnce() {
+  const now = Date.now();
+  const last = Number(sessionStorage.getItem("qasr_auth_hop_at") || 0);
+  if (now - last < 1200) return;
+  sessionStorage.setItem("qasr_auth_hop_at", String(now));
+  window.location.replace("./login.html");
+}
+
 if (!Auth.isAdminLoggedIn()) {
-  window.location.href = "./login.html";
+  redirectToLoginOnce();
 }
 
 const STATUSES = [
@@ -120,18 +128,21 @@ function startEditingDish(dish) {
 }
 
 function renderAdminsList() {
+  const admins = Auth.getAllAdmins();
   const currentAdmin = Auth.getCurrentAdmin();
-  if (!currentAdmin) {
-    window.location.href = "./login.html";
+
+  if (!currentAdmin && admins.length > 0) {
+    redirectToLoginOnce();
     return;
   }
 
-  els.loggedInAdminLabel.textContent = `Signed in as ${currentAdmin.name} (${currentAdmin.email})`;
+  els.loggedInAdminLabel.textContent = currentAdmin
+    ? `Signed in as ${currentAdmin.name} (${currentAdmin.email})`
+    : "Admin Session Active";
 
-  const admins = Auth.getAllAdmins();
   els.adminsListContainer.innerHTML = admins
     .map((adm) => {
-      const isCurrent = adm.id === currentAdmin.id;
+      const isCurrent = currentAdmin && adm.id === currentAdmin.id;
       return `
         <div class="px-6 py-4 flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -460,7 +471,7 @@ els.adminsListContainer.addEventListener("click", async (e) => {
   const res = await Auth.removeAdmin(btn.dataset.removeAdmin, pw);
   showSecurityMsg(res.msg, res.ok);
   if (res.loggedOutSelf) {
-    window.location.href = "./login.html";
+    redirectToLoginOnce();
     return;
   }
   if (res.ok) renderAdminsList();
@@ -494,10 +505,17 @@ els.resetDemoBtn.addEventListener("click", async () => {
 
 els.logoutBtn.addEventListener("click", () => {
   Auth.logoutAdmin();
-  window.location.href = "./login.html";
+  sessionStorage.removeItem("qasr_auth_hop_at");
+  window.location.replace("./login.html");
 });
 
-window.addEventListener("storage", renderAll);
+window.addEventListener("storage", (e) => {
+  if (e.key === "restro_current_admin_v1" && !e.newValue) {
+    redirectToLoginOnce();
+    return;
+  }
+  renderAll();
+});
 window.addEventListener("restro:updated", renderAll);
 
 renderAll();
