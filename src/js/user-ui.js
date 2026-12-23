@@ -31,7 +31,7 @@ const MULTAN_BOUNDS = {
   minLng: 71.33,
   maxLng: 71.63,
 };
-
+//
 let selectedCoords = { ...GULGASHT_MULTAN };
 let pinInsideMultan = true;
 let checkoutMap = null;

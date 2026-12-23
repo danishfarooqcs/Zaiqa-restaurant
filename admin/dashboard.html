@@ -6,8 +6,12 @@
     <title>Admin Dashboard | Restaurant Management</title>
     <link rel="stylesheet" href="../dist/output.css" />
   </head>
-  <body class="bg-stone-950 text-stone-100 min-h-screen">
+  <body
+    id="pageBody"
+    class="bg-stone-950 text-stone-100 min-h-screen transition-colors duration-300"
+  >
     <header
+      id="mainHeader"
       class="sticky top-0 z-30 bg-stone-900/95 backdrop-blur border-b border-stone-800"
     >
       <div
@@ -32,6 +36,14 @@
         </div>
 
         <div class="flex items-center gap-2 sm:gap-3">
+          <button
+            id="themeToggleBtn"
+            type="button"
+            class="px-3 py-1.5 text-xs sm:text-sm rounded-lg bg-stone-800 hover:bg-stone-700 text-amber-300 border border-amber-500/30 transition cursor-pointer flex items-center gap-1.5"
+          >
+            <span id="themeIcon">☀️</span>
+            <span id="themeLabel" class="text-[11px] uppercase">Light</span>
+          </button>
           <a
             href="../index.html"
             target="_blank"
@@ -41,6 +53,7 @@
           </a>
           <button
             id="logoutBtn"
+            type="button"
             class="px-3 py-1.5 text-xs sm:text-sm rounded-lg bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 transition cursor-pointer"
           >
             Logout
@@ -620,6 +633,36 @@
       </section>
     </main>
 
+    <script type="module">
+      import { initThemeSync } from "../src/js/theme.js";
+      import {
+        getAdminSession,
+        clearAdminSession,
+      } from "../src/js/admin-auth.js";
+
+      initThemeSync("themeToggleBtn");
+
+      const session = getAdminSession();
+      if (!session && !window.location.pathname.endsWith("/login.html")) {
+        window.location.replace("./login.html");
+      } else if (session) {
+        const label = document.getElementById("loggedInAdminLabel");
+        if (label && !label.textContent) {
+          label.textContent = session.email;
+        }
+
+        document.getElementById("logoutBtn")?.addEventListener("click", () => {
+          clearAdminSession();
+          window.location.replace("./login.html");
+        });
+
+        window.addEventListener("storage", (event) => {
+          if (event.key === "qasr_admin_session_v1" && !event.newValue) {
+            window.location.replace("./login.html");
+          }
+        });
+      }
+    </script>
     <script type="module" src="../src/js/admin.js"></script>
   </body>
 </html>
