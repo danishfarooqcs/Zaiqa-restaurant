@@ -1,126 +1,227 @@
 <!doctype html>
-<html lang="en" class="scroll-smooth">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Admin Login | Qasr-e-Dastarkhwan</title>
+    <title>Admin Login | Restaurant Management</title>
     <link rel="stylesheet" href="../dist/output.css" />
   </head>
   <body
-    id="pageBody"
-    class="bg-[#0F0E0D] text-stone-100 min-h-screen flex items-center justify-center px-4 transition-colors duration-300"
+    class="bg-stone-950 text-stone-100 min-h-screen flex items-center justify-center p-4"
   >
     <div
-      class="w-full max-w-md rounded-2xl bg-[#181614] border border-amber-500/25 p-7 shadow-2xl space-y-6"
+      class="w-full max-w-md bg-stone-900 border border-stone-800 rounded-2xl p-6 sm:p-8 shadow-2xl space-y-6"
     >
-      <div class="flex items-center justify-between gap-3">
-        <div>
-          <p
-            class="text-[11px] uppercase tracking-[0.25em] text-amber-400 font-semibold"
-          >
-            Qasr-e-Dastarkhwan
-          </p>
-          <h1 class="font-serif text-2xl font-bold mt-1">
-            Staff & Admin Portal
-          </h1>
-        </div>
-        <button
-          id="themeToggleBtn"
-          type="button"
-          class="px-3 py-1.5 rounded-full border border-amber-500/30 bg-stone-900 text-amber-300 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+      <div class="text-center space-y-1">
+        <p
+          class="text-xs uppercase tracking-widest text-amber-400 font-semibold"
         >
-          <span id="themeIcon">☀️</span>
-          <span id="themeLabel" class="text-[11px] uppercase">Light</span>
+          Staff & Management
+        </p>
+        <h1 id="loginTitle" class="text-2xl font-bold text-white">
+          Admin Console
+        </h1>
+      </div>
+
+      <div
+        class="grid grid-cols-2 gap-1 bg-stone-950 p-1 rounded-xl text-xs font-semibold border border-stone-800"
+      >
+        <button
+          type="button"
+          data-panel="login"
+          class="panel-btn py-2 rounded-lg bg-amber-600 text-white cursor-pointer"
+        >
+          Admin Login
+        </button>
+        <button
+          type="button"
+          data-panel="forgot"
+          class="panel-btn py-2 rounded-lg text-stone-400 cursor-pointer"
+        >
+          Forgot Password
         </button>
       </div>
 
-      <form id="adminLoginForm" class="space-y-4">
-        <div class="space-y-1.5">
-          <label
-            for="adminEmail"
-            class="block text-xs font-semibold uppercase tracking-wider text-stone-300"
-            >Admin Email</label
-          >
+      <p id="loginFeedback" class="hidden text-xs p-3 rounded-xl"></p>
+
+      <form id="adminLoginForm" class="auth-sec space-y-4">
+        <div>
+          <label class="block text-xs text-stone-400 mb-1">Admin Email</label>
           <input
             id="adminEmail"
             type="email"
             required
-            autocomplete="email"
-            placeholder="admin@qasr.pk"
-            class="w-full px-4 py-2.5 rounded-xl bg-stone-900 border border-stone-700 text-sm text-stone-100 focus:outline-none focus:border-amber-400"
+            placeholder="admin@restaurant.com"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-stone-950 border border-stone-700 text-sm text-white focus:border-amber-500 focus:outline-none"
           />
         </div>
 
-        <div class="space-y-1.5">
-          <label
-            for="adminPassword"
-            class="block text-xs font-semibold uppercase tracking-wider text-stone-300"
-            >Password</label
+        <div>
+          <label class="block text-xs text-stone-400 mb-1"
+            >Admin Password</label
           >
           <input
             id="adminPassword"
             type="password"
             required
-            autocomplete="current-password"
-            placeholder="••••••••"
-            class="w-full px-4 py-2.5 rounded-xl bg-stone-900 border border-stone-700 text-sm text-stone-100 focus:outline-none focus:border-amber-400"
+            placeholder="Enter password"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-stone-950 border border-stone-700 text-sm text-white focus:border-amber-500 focus:outline-none"
           />
         </div>
 
-        <p id="adminLoginError" class="text-xs text-rose-400 min-h-4"></p>
-
         <button
           type="submit"
-          class="w-full py-3 rounded-xl bg-amber-500 text-stone-950 font-bold text-xs uppercase tracking-[0.2em] cursor-pointer"
+          class="w-full py-3 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-semibold text-sm transition cursor-pointer"
         >
           Sign In to Dashboard
         </button>
       </form>
 
-      <div
-        class="pt-3 border-t border-stone-800 flex items-center justify-between text-xs text-stone-400"
-      >
-        <a href="../index.html" class="hover:text-amber-400"
-          >← Back to Storefront</a
+      <form id="adminForgotForm" class="auth-sec hidden space-y-4">
+        <div>
+          <label class="block text-xs text-stone-400 mb-1"
+            >Registered Admin Email</label
+          >
+          <div class="flex gap-2">
+            <input
+              id="adminResetEmail"
+              type="email"
+              required
+              placeholder="admin@restaurant.com"
+              class="flex-1 px-3.5 py-2.5 rounded-xl bg-stone-950 border border-stone-700 text-sm text-white focus:border-amber-500 focus:outline-none"
+            />
+            <button
+              id="sendAdminCodeBtn"
+              type="button"
+              class="px-3.5 py-2.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-amber-300 border border-stone-700 text-xs font-semibold whitespace-nowrap cursor-pointer"
+            >
+              Send Code
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs text-stone-400 mb-1"
+            >6-Digit Verification Code</label
+          >
+          <input
+            id="adminResetCode"
+            type="text"
+            required
+            placeholder="Enter 6-digit code"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-stone-950 border border-stone-700 text-sm text-white focus:border-amber-500 focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs text-stone-400 mb-1"
+            >New Admin Password (min 6 chars)</label
+          >
+          <input
+            id="adminNewPassword"
+            type="password"
+            required
+            placeholder="Enter new password"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-stone-950 border border-stone-700 text-sm text-white focus:border-amber-500 focus:outline-none"
+          />
+        </div>
+
+        <button
+          type="submit"
+          class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition cursor-pointer"
         >
-        <a href="../track-order.html" class="hover:text-amber-400"
-          >Track Order</a
+          Reset Admin Password
+        </button>
+      </form>
+
+      <div class="text-center pt-1">
+        <a
+          href="../index.html"
+          class="text-xs text-stone-400 hover:text-amber-400 transition"
         >
+          ← Back to Customer Storefront
+        </a>
       </div>
     </div>
 
     <script type="module">
-      import { initThemeSync } from "../src/js/theme.js";
-      import {
-        getAdminSession,
-        setAdminSession,
-      } from "../src/js/admin-auth.js";
+      import { Auth } from "../src/js/auth.js";
+      import { Store } from "../src/js/store.js";
 
-      initThemeSync("themeToggleBtn");
+      const settings = Store.getSettings();
+      document.getElementById("loginTitle").textContent =
+        `${settings.restaurantName} Admin`;
 
-      // Sirf tab forward karo jab session valid ho aur hum already dashboard par na hon
-      const existing = getAdminSession();
-      if (existing && !window.location.pathname.endsWith("/dashboard.html")) {
-        window.location.replace("./dashboard.html");
+      if (Auth.isAdminLoggedIn()) {
+        window.location.href = "./dashboard.html";
       }
 
-      const form = document.getElementById("adminLoginForm");
-      const errorEl = document.getElementById("adminLoginError");
+      const panelBtns = document.querySelectorAll(".panel-btn");
+      const loginForm = document.getElementById("adminLoginForm");
+      const forgotForm = document.getElementById("adminForgotForm");
+      const feedback = document.getElementById("loginFeedback");
 
-      form?.addEventListener("submit", (event) => {
-        event.preventDefault();
-        const email = document.getElementById("adminEmail")?.value.trim() || "";
-        const password = document.getElementById("adminPassword")?.value || "";
+      function showMsg(msg, ok = false) {
+        feedback.textContent = msg;
+        feedback.classList.remove(
+          "hidden",
+          "bg-rose-500/15",
+          "text-rose-300",
+          "border-rose-500/30",
+          "bg-emerald-500/15",
+          "text-emerald-300",
+          "border-emerald-500/30",
+        );
+        feedback.classList.add(
+          "border",
+          ...(ok
+            ? ["bg-emerald-500/15", "text-emerald-300", "border-emerald-500/30"]
+            : ["bg-rose-500/15", "text-rose-300", "border-rose-500/30"]),
+        );
+      }
 
-        if (!email || password.length < 4) {
-          if (errorEl)
-            errorEl.textContent = "Valid email aur password darj karein.";
-          return;
-        }
+      panelBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const target = btn.dataset.panel;
+          feedback.classList.add("hidden");
+          panelBtns.forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle("bg-amber-600", active);
+            b.classList.toggle("text-white", active);
+            b.classList.toggle("text-stone-400", !active);
+          });
+          loginForm.classList.toggle("hidden", target !== "login");
+          forgotForm.classList.toggle("hidden", target !== "forgot");
+        });
+      });
 
-        // Apni auth.js / Firebase verification yahan rakh sakte ho; success par session save:
-        setAdminSession({ email });
-        window.location.replace("./dashboard.html");
+      loginForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const res = await Auth.loginAdmin(
+          document.getElementById("adminEmail").value,
+          document.getElementById("adminPassword").value,
+        );
+        if (!res.ok) return showMsg(res.msg, false);
+        showMsg("Authenticated! Opening dashboard...", true);
+        setTimeout(() => (window.location.href = "./dashboard.html"), 600);
+      });
+
+      document
+        .getElementById("sendAdminCodeBtn")
+        .addEventListener("click", async () => {
+          const email = document.getElementById("adminResetEmail").value;
+          const res = await Auth.sendVerificationCode(email, "admin-reset");
+          showMsg(res.msg, res.ok);
+        });
+
+      forgotForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const res = await Auth.resetAdminPassword(
+          document.getElementById("adminResetEmail").value,
+          document.getElementById("adminResetCode").value,
+          document.getElementById("adminNewPassword").value,
+        );
+        showMsg(res.msg, res.ok);
       });
     </script>
   </body>
